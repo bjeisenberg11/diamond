@@ -12,6 +12,9 @@ The owner works only from his phone. Anything you ask him to do himself must be 
 
 No Firebase and no accounts. Per-device caches live in `localStorage`.
 
+## Diamond Football (`football/`)
+A separate NFL app in the same repo, served at `/football/`. Its source **is** in the repo (`football/src`, React 18 + esbuild); `football/index.html` is built with `npm install && npm run build` in `football/`, which also sets its build stamp. Data in `football/data/` comes from `python3 football/tools/build_data.py` (nflverse). Details in `football/README.md`. The notes below about the missing source apply to Diamond's own `index.html` only.
+
 ## The one thing to know before editing
 `index.html` is a **compiled single-file React 18 bundle** (~350 KB): React itself is minified into the first `<script>`, and the app code is mixed in. **The un-bundled source is not in this repo.** Recent changes (Dec 2026) were made by editing the bundle directly, in the readable parts of the app code.
 

@@ -3,10 +3,11 @@
 _Only the owner adds or reorders items. When he describes a new idea, write it here as a short brief (what, who uses it, edge cases, what it must not change) before building._
 
 ## Next
-- _(empty: add the next feature the owner asks for)_
+- Football: automatic data refresh (GitHub Action, Tue + Fri). Built, awaiting the owner's OK.
+- Football: Hall of Fame coverage for undrafted players needs another source for All-Pro and Pro Bowl honors.
 
 ## Gaps against the owner's app standards (ask before building)
-- A "Check for update" button next to the visible build stamp, like his other apps have.
+- Diamond (baseball): a "Check for update" button next to the visible build stamp, like his other apps have. Diamond Football already has one.
 - Get the un-bundled source into the repo (e.g. `src/`) so future changes don't have to be made in minified code.
 
 ## Decided against (don't re-propose)
