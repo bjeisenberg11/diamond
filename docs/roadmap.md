@@ -3,7 +3,6 @@
 _Only the owner adds or reorders items. When he describes a new idea, write it here as a short brief (what, who uses it, edge cases, what it must not change) before building._
 
 ## Next
-- Gridiron: automatic data refresh (GitHub Action, Tue + Fri). Built, awaiting the owner's OK.
 - Gridiron: Hall of Fame coverage for undrafted players needs another source for All-Pro and Pro Bowl honors.
 
 ## Gaps against the owner's app standards (ask before building)
