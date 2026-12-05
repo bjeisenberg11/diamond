@@ -5,6 +5,8 @@ const div = (a, b) => (b ? a / b : null);
 export const SUM_EXCLUDE = new Set(['id', 'season', 'team', 'pos', 'passing_cpoe', 'target_share', 'air_yards_share', 'wopr', 'fg_long']);
 
 // combine season rows into one line (career, or a multi-season span)
+let GAPS = { targets: new Set(), air: new Set(), cpoe: new Set() };
+export function setGaps(g) { if (g) GAPS = { targets: new Set(g.targets || []), air: new Set(g.air || []), cpoe: new Set(g.cpoe || []) }; }
 export function aggregate(rows) {
   if (!rows.length) return null;
   const t = { seasons: rows.length, first: rows[0].season, last: rows[rows.length - 1].season };
@@ -15,6 +17,12 @@ export function aggregate(rows) {
   for (const k of ['target_share', 'air_yards_share', 'wopr']) t[k] = g ? rows.reduce((a, r) => a + n(r[k]) * n(r.games), 0) / g : null;
   t.fg_long = Math.max(0, ...rows.map((r) => n(r.fg_long)));
   t.team = rows[rows.length - 1].team; t.pos = rows[rows.length - 1].pos;
+  // seasons where the source has no targets, air yards or CPOE: show a dash rather than a wrong number
+  const hit = (set) => rows.some((r) => set.has(+r.season));
+  t.__gaps = [];
+  if (hit(GAPS.targets)) { t.targets = null; t.target_share = null; t.wopr = null; t.__gaps.push('targets'); }
+  if (hit(GAPS.air)) { t.receiving_air_yards = null; t.passing_air_yards = null; t.air_yards_share = null; t.wopr = null; t.__gaps.push('air yards'); }
+  if (hit(GAPS.cpoe)) { t.passing_cpoe = null; t.__gaps.push('CPOE'); }
   return t;
 }
 
@@ -92,7 +100,7 @@ export const GROUPS = {
     label: 'Receiving', vol: (r) => n(r.targets), min: (w) => 3 * w, vlabel: 'targets',
     std: [
       ['g', 'G', (r) => n(r.games), 'int', 0],
-      ['tgt', 'Targets', (r) => n(r.targets), 'int', 1],
+      ['tgt', 'Targets', (r) => (r.targets == null ? null : n(r.targets)), 'int', 1],
       ['rec', 'Rec', (r) => n(r.receptions), 'int', 1],
       ['recyds', 'Yds', (r) => n(r.receiving_yards), 'int', 1],
       ['rectd', 'TD', (r) => n(r.receiving_tds), 'int', 1],

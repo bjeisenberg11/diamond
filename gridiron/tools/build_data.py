@@ -105,6 +105,35 @@ if wk is not None:
     agg = agg.reset_index()
     json.dump(dict(table(agg), weeks=[lo, WEEK]), open(os.path.join(OUT, 'l4.json'), 'w'), separators=(',', ':'))
 
+# ------------------------------------------------------------- game logs ----
+# One row per player per game, stored sparsely (only non-zero stats). Completed seasons go in
+# g/{shard}.json; the current season goes in w/{CUR}.json so weekly refreshes stay small.
+os.makedirs(os.path.join(OUT, 'g'), exist_ok=True); os.makedirs(os.path.join(OUT, 'w'), exist_ok=True)
+GK = [c for c in KEEP if c != 'games']
+def sparse(r):
+    out = []
+    for i, c in enumerate(GK):
+        v = tidy(getattr(r, c))
+        if v not in (None, 0): out += [i, v]
+    return out
+logs = {}
+for y in SEASONS:
+    wf = csv(f'stats_player/stats_player_week_{y}.csv', fresh=(y >= CUR - 1))
+    if wf is None: continue
+    wf = wf[wf.season_type == 'REG'].rename(columns={'player_id': 'id', 'recent_team': 'team'})
+    for c in GK:
+        if c not in wf: wf[c] = np.nan
+    wf = wf.sort_values(['id', 'week'])
+    rows = {pid: [[int(y), int(r.week), sparse(r)] for r in g.itertuples(index=False)] for pid, g in wf.groupby('id')}
+    if y == CUR:
+        json.dump({'cols': GK, 'players': rows}, open(os.path.join(OUT, 'w', f'{y}.json'), 'w'), separators=(',', ':'))
+    else:
+        for pid, rr in rows.items(): logs.setdefault(pid, []).extend(rr)
+byshard = {}
+for pid, rr in logs.items(): byshard.setdefault(shard(pid), {})[pid] = rr
+for sh in range(64):
+    json.dump({'cols': GK, 'players': byshard.get(sh, {})}, open(os.path.join(OUT, 'g', f'{sh}.json'), 'w'), separators=(',', ':'))
+
 # ------------------------------------------------------------------ teams ----
 TK = ['completions','attempts','passing_yards','passing_tds','passing_interceptions','sacks_suffered','passing_epa','carries','rushing_yards','rushing_tds',
       'rushing_epa','receiving_yards','passing_first_downs','rushing_first_downs','sack_fumbles_lost','rushing_fumbles_lost','receiving_fumbles_lost',
@@ -172,7 +201,15 @@ for e in index: info.setdefault(shard(e['id']), {})[e['id']] = {k: e[k] for k in
 for sh, m in info.items():
     f = os.path.join(OUT, 'c', f'{sh}.json'); j = json.load(open(f)); j['info'] = m
     json.dump(j, open(f, 'w'), separators=(',', ':'))
-meta = {'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'season': CUR, 'week': WEEK, 'first': FIRST,
+# seasons where the source data lacks a stat (counted as zero there), so the app shows a dash instead
+gaps = {'targets': [], 'air': [], 'cpoe': []}
+for y in SEASONS:
+    d = allp[allp.season == y]; rec = pd.to_numeric(d.receptions, errors='coerce').fillna(0).sum()
+    if pd.to_numeric(d.targets, errors='coerce').fillna(0).sum() < 0.5 * rec: gaps['targets'].append(int(y))
+    if pd.to_numeric(d.receiving_air_yards, errors='coerce').fillna(0).sum() < 3 * rec: gaps['air'].append(int(y))
+    if pd.to_numeric(d.passing_cpoe, errors='coerce').notna().sum() < 40: gaps['cpoe'].append(int(y))
+print('data gaps', {k: (v[0], v[-1]) if v else None for k, v in gaps.items()})
+meta = {'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'season': CUR, 'week': WEEK, 'first': FIRST, 'gaps': gaps,
         'hof': H.META}
 meta['v'] = hashlib.sha1(json.dumps(meta, sort_keys=True).encode()).hexdigest()[:8]
 json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), separators=(',', ':'))

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as D from './data.js';
-import { GROUPS, GROUP_ORDER, aggregate, defaultGroup, groupsWithData, fmt, pool, percentile, tier, reads } from './stats.js';
+import { setGaps, GROUPS, GROUP_ORDER, aggregate, defaultGroup, groupsWithData, fmt, pool, percentile, tier, reads } from './stats.js';
 import { DEFS, CATEGORIES } from './glossary.js';
 import { TEAMS, TEAM_STATS, teamName, teamFull, conf, division } from './teams.js';
 import { HofCard } from './hof.jsx';
@@ -142,6 +142,20 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
   const [mode, setMode] = useState('std'); const [disp, setDisp] = useState('num');
   const [l4, setL4] = useState(null); const [season, setSeason] = useState(null); const [note, setNote] = useState(null);
   const [stamp, setStamp] = useState(Date.now());
+  const [glN, setGlN] = useState(0); const [gl, setGl] = useState(null);
+  const matchedMode = !!p2 && (time === 'firstn' || time === 'lastn');
+  const totalGames = (d) => (d.rows || []).reduce((a, r) => a + (+r.games || 0), 0);
+  const matched = p2 && A.rows && B.rows ? Math.min(totalGames(A), totalGames(B)) : 0;
+  const N = glN && glN < matched ? glN : matched;
+  useEffect(() => { setGlN(0); }, [p1 && p1.id, p2 && p2.id]);
+  useEffect(() => { if (!p2 && matchedMode) setTime('career'); }, [p2]);
+  useEffect(() => {
+    if (!matchedMode || !p1 || !p2 || !N) { setGl(null); return; }
+    let live = true; setGl({ loading: true });
+    const pick = (rows) => { const r = time === 'lastn' ? rows.slice(-N) : rows.slice(0, N); return r.length ? { line: aggregate(r), from: r[0], to: r[r.length - 1], n: r.length } : null; };
+    Promise.all([D.loadGames(p1.id, cur), D.loadGames(p2.id, cur)]).then(([a, b]) => live && setGl({ a: pick(a), b: pick(b) }), (e) => live && setGl({ err: String(e.message || e) }));
+    return () => { live = false; };
+  }, [matchedMode, time, p1 && p1.id, p2 && p2.id, N, cur]);
 
   const seasons = useMemo(() => {
     const s = new Set(); [A, B].forEach((x) => (x.rows || []).forEach((r) => s.add(r.season)));
@@ -159,8 +173,8 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
   useEffect(() => { if (seasonYear) D.loadSeason(seasonYear).then((s) => { setSeason({ y: seasonYear, rows: s }); setStamp(Date.now()); }, () => {}); else setSeason(null); }, [seasonYear]);
   const l4Rows = l4 && l4.__o;
 
-  const lineA = useMemo(() => lineFor(A, time, l4), [A, time, l4]);
-  const lineB = useMemo(() => (p2 ? lineFor(B, time, l4) : null), [B, time, l4, p2]);
+  const lineA = useMemo(() => (matchedMode ? (gl && gl.a ? gl.a.line : null) : lineFor(A, time, l4)), [A, time, l4, gl, matchedMode]);
+  const lineB = useMemo(() => (!p2 ? null : matchedMode ? (gl && gl.b ? gl.b.line : null) : lineFor(B, time, l4)), [B, time, l4, p2, gl, matchedMode]);
   const weeks = time === 'l4' ? 4 : seasonYear === cur ? (meta && meta.week) || 17 : seasonYear && seasonYear >= 2021 ? 17 : 16;
   const poolRows = useMemo(() => {
     if (!group) return null;
@@ -184,18 +198,20 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
       </>
     );
   }
-  const timeLabel = (t) => (t === 'career' ? 'Career' : t === 'l4' ? `Last 4 weeks` : `${t} season${+t === cur ? ' to date' : ''}`);
+  const timeLabel = (t) => (t === 'career' ? 'Career' : t === 'l4' ? `Last 4 weeks` : t === 'firstn' ? `First ${N} games` : t === 'lastn' ? `Last ${N} games` : `${t} season${+t === cur ? ' to date' : ''}`);
+  const glSpan = (x) => (x ? (x.from.season === x.to.season ? `${x.from.season} wk ${x.from.week}\u2013${x.to.week}` : `${x.from.season}\u2013${String(x.to.season).slice(2)}`) : '\u2014');
   const timeOpts = [
     ...(seasons.includes(cur) ? [{ v: String(cur), l: `${cur} season`, s: meta && meta.week ? `through week ${meta.week}` : null }] : []),
     ...(seasons.includes(cur) && l4 !== false ? [{ v: 'l4', l: 'Last 4 weeks', s: meta && meta.week ? `weeks ${Math.max(1, meta.week - 3)}–${meta.week}` : null }] : []),
     { v: 'career', l: 'Career', s: 'regular season since 1999' },
+    ...(p2 && N ? [{ v: 'firstn', l: `First ${N} games`, s: N === matched ? 'Matched from each debut' : 'From each debut' }, { v: 'lastn', l: `Last ${N} games`, s: N === matched ? 'Matched, most recent' : 'Most recent' }] : []),
     ...seasons.filter((y) => y !== cur).map((y) => ({ v: String(y), l: `${y} season` })),
   ];
   const compare = !!(p2 && lineB !== undefined);
   const val = (s, line) => (line ? s[2](line) : null);
   const qualified = (line) => line && G && (time === 'career' || G.vol(line) >= G.min(weeks));
   const pc = (s, line) => (poolRows && qualified(line) && s[4] !== 0 ? percentile(poolRows, s, val(s, line)) : null);
-  const small = (line) => line && time !== 'career' && G && G.vol(line) < G.min(weeks);
+  const small = (line) => line && time !== 'career' && !matchedMode && G && G.vol(line) < G.min(weeks);
   const careerSpan = (data) => (data.rows && data.rows.length ? `${data.rows[0].season}–${data.rows[data.rows.length - 1].season}` : '');
   const preStats = (data) => data.info && data.info.r && data.info.r < 1999;
   const det = (p, data) => [p.pos, p.team ? teamName(p.team) : null, data.info && data.info.d ? `Draft ${data.info.d[0]} R${data.info.d[1]}` : 'Undrafted', p.active ? null : 'retired'].filter(Boolean).join(' · ');
@@ -239,19 +255,28 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
             <Select label="Stat group" value={group} onChange={setGroup} options={groups.map((g) => ({ v: g, l: GROUPS[g].label }))} />
             <Select label="Time" value={time} onChange={setTime} options={timeOpts} />
           </div>
+          {matchedMode && p2 && (
+            <div className="glctl">
+              <div className="chiprow">
+                {[[matched, `Matched (${matched} G)`], ...[17, 8, 4].filter((x) => x < matched).map((x) => [x, `${x} G`])].map(([v, l]) => (
+                  <button key={v} className="sortchip" data-on={v === N ? 1 : 0} onClick={() => setGlN(v === matched ? 0 : v)}>{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="meta-line">
             <button className="sharebtn" onClick={() => shareText(textOut(), p1.name, setNote)}>Text</button>
             <button className="sharebtn" onClick={() => sharePdf(pdfSpec(), setNote)}>PDF</button>
             {note && <span className="sharenote">{note}</span>}
-            <span className="stamp"><span className="stampdot" />{seasonYear === cur ? `Week ${meta.week} · ${ago(stamp)}` : time === 'career' ? (preStats(A) ? 'Stats since 1999' : careerSpan(A)) : timeLabel(time)}</span>
+            <span className="stamp"><span className="stampdot" />{matchedMode ? (gl && gl.a ? `${glSpan(gl.a)} vs ${glSpan(gl.b)}` : 'Loading game logs') : seasonYear === cur ? `Week ${meta.week} · ${ago(stamp)}` : time === 'career' ? (preStats(A) ? 'Stats since 1999' : careerSpan(A)) : timeLabel(time)}</span>
           </div>
           <Rail value={mode} onChange={setMode} options={[['std', 'Standard'], ['adv', 'Advanced']]} />
-          {time !== 'career' && <Rail value={disp} onChange={setDisp} options={[['num', 'Numbers'], ['bars', 'Bars']]} />}
+          {time !== 'career' && !matchedMode && <Rail value={disp} onChange={setDisp} options={[['num', 'Numbers'], ['bars', 'Bars']]} />}
 
           {flags.length > 0 && (
             <div className="read"><h4>What stands out</h4>{flags.map((f, i) => <p className="flag" key={i}><b>{f[0]}</b> {f[1]}</p>)}</div>
           )}
-          {!lineA && <div className="empty">{p1.name} has no {G.label.toLowerCase()} in this window.</div>}
+          {!lineA && !(matchedMode && gl && gl.loading) && <div className="empty">{p1.name} has no {G.label.toLowerCase()} in this window.</div>}
 
           {lineA && !compare && (
             <div className="rows">
@@ -280,9 +305,9 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
           {compare && (
             <div className="rows">
               <div className="colhead">
-                <div className="colname l"><span className="colswatch a" />{last(p1.name)}<small>{time === 'career' ? careerSpan(A) : timeLabel(time)}</small></div>
+                <div className="colname l"><span className="colswatch a" />{last(p1.name)}<small>{time === 'career' ? careerSpan(A) : matchedMode ? glSpan(gl && gl.a) : timeLabel(time)}</small></div>
                 <div />
-                <div className="colname r"><span className="colswatch b" />{last(p2.name)}<small>{time === 'career' ? careerSpan(B) : timeLabel(time)}</small></div>
+                <div className="colname r"><span className="colswatch b" />{last(p2.name)}<small>{time === 'career' ? careerSpan(B) : matchedMode ? glSpan(gl && gl.b) : timeLabel(time)}</small></div>
               </div>
               {stats.map((s) => {
                 const a = val(s, lineA); const b = val(s, lineB);
@@ -309,7 +334,11 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
               {!lineB && <p className="note">{p2.name} has no {G.label.toLowerCase()} in this window.</p>}
             </div>
           )}
-          {time !== 'career' && <p className="note">Percentiles compare players with at least {G.min(weeks)} {G.vlabel} in the same window{G === GROUPS.def ? ' at defensive positions' : ''}. Tap any stat for its definition.</p>}
+          {matchedMode && gl && gl.loading && <Loader cap="Loading game logs" />}
+          {matchedMode && gl && gl.err && <div className="err">Couldn't load game logs ({gl.err}).</div>}
+          {matchedMode && gl && gl.a && <p className="note">Each player's {time === 'firstn' ? 'first' : 'most recent'} {N} regular-season games with a recorded stat ({p1.name}: {glSpan(gl.a)}; {p2.name}: {glSpan(gl.b)}). Rate stats are recomputed from those games; target share and similar shares are averaged per game.{[A, B].some(preStats) ? ' Game logs start in 1999, so for a player who debuted earlier, "first games" begin in 1999.' : ''}</p>}
+          {[lineA, lineB].some((l) => l && l.__gaps && l.__gaps.length) && <p className="note">The source data has no {((g) => (g.length < 2 ? g.join('') : `${g.slice(0, -1).join(', ')} or ${g[g.length - 1]}`))([...new Set([lineA, lineB].flatMap((l) => (l && l.__gaps) || []))])} for some seasons in this window ({meta && meta.gaps ? [meta.gaps.targets.length && `targets ${meta.gaps.targets[0]}\u2013${meta.gaps.targets[meta.gaps.targets.length - 1]}`, meta.gaps.air.length && `air yards before ${meta.gaps.air[meta.gaps.air.length - 1] + 1}`, meta.gaps.cpoe.length && `CPOE before ${meta.gaps.cpoe[meta.gaps.cpoe.length - 1] + 1}`].filter(Boolean).join('; ') : ''}), so stats built on them show a dash.</p>}
+          {time !== 'career' && !matchedMode && <p className="note">Percentiles compare players with at least {G.min(weeks)} {G.vlabel} in the same window{G === GROUPS.def ? ' at defensive positions' : ''}. Tap any stat for its definition.</p>}
         </>
       )}
     </>
@@ -454,7 +483,7 @@ function App() {
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const m = await D.loadMeta(); setMeta(m);
+      const m = await D.loadMeta(); setGaps(m.gaps); setMeta(m);
       const ix = await D.loadIndex(); setIndex(ix);
       if (init.a && ix.byId.get(init.a)) setP1((x) => x || ix.byId.get(init.a));
       if (init.b && ix.byId.get(init.b)) setP2((x) => x || ix.byId.get(init.b));

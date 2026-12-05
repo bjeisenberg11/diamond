@@ -91,3 +91,13 @@ export function recent(add) {
   }
   return r;
 }
+
+// week-by-week game logs (one row per game played), oldest first
+const expand = (cols, r) => { const o = { season: r[0], week: r[1], games: 1 }; const v = r[2]; for (let i = 0; i < v.length; i += 2) o[cols[v[i]]] = v[i + 1]; return o; };
+export async function loadGames(id, season) {
+  const [g, w] = await Promise.all([track('games', getJSON(`g/${shardOf(id)}.json`)), season ? track('games', getJSON(`w/${season}.json`)).catch(() => null) : null]);
+  const rows = (g.players[id] || []).map((r) => expand(g.cols, r));
+  if (w && w.players[id]) for (const r of w.players[id]) rows.push(expand(w.cols, r));
+  rows.sort((a, b) => a.season - b.season || a.week - b.week);
+  return rows;
+}
