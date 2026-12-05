@@ -1,0 +1,31 @@
+
+      /* diamond football additions ------------------------------------- */
+      body { margin: 0; background: #0B1710; }
+      .mast { align-items: center; }
+      .mastlink { margin-left: auto; color: var(--dim); font-size: 13px; text-decoration: none; border: 1px solid var(--line);
+        border-radius: 999px; padding: 6px 12px; min-height: 32px; display: inline-flex; align-items: center; }
+      .mastlink::after { content: " \2192"; margin-left: 4px; }
+      .field.picked { display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; }
+      .field.picked .clr { color: var(--dim); font-size: 14px; font-family: 'Roboto Mono', monospace; }
+      .field.b:not(.picked):focus { border-color: var(--cyan); }
+      .plate h2.nm { margin: 0; }
+      .vpct { display: inline-block; min-width: 26px; margin-left: 10px; font-family: 'Roboto Mono', monospace; font-size: 11px;
+        color: var(--dim); text-align: right; vertical-align: 3px; }
+      .vpct[data-t="elite"] { color: var(--bulb); }
+      .hofv[data-v="halloffamer"] { color: var(--field); background: var(--bulb); border-color: var(--bulb); }
+      .hofv[data-v="tooearly"] { color: var(--chalk); background: rgba(239,243,237,.08); }
+      .note a.xl { text-decoration: none; }
+      .sharebtn[disabled] { opacity: .5; }
+      .ball { position: relative; width: 58px; height: 34px; border-radius: 50%; border: 2px solid var(--bulb);
+        transform: rotate(-25deg); animation: shim 1.4s infinite ease-in-out; }
+      .ball i { position: absolute; top: 50%; width: 2px; height: 10px; margin-top: -5px; background: var(--bulb); }
+      .ball i:nth-child(1) { left: 20px; } .ball i:nth-child(2) { left: 27px; } .ball i:nth-child(3) { left: 34px; }
+      .ball::before { content: ""; position: absolute; left: 16px; right: 16px; top: 50%; height: 2px; margin-top: -1px; background: var(--bulb); }
+      @media (prefers-reduced-motion: reduce) { .ball { animation: none; } }
+      .teamrow:focus-visible { outline: 2px solid var(--bulb); outline-offset: -2px; }
+      .range { margin-top: 6px; }
+      .sharebtn.noico::before { display: none; }
+      .catitem { flex-direction: column; gap: 3px; align-items: flex-start; padding: 11px 2px; }
+      .catitem b { min-width: 0; font-size: 13px; }
+      .catitem i { color: var(--dim); }
+      .chip { text-transform: none; letter-spacing: .02em; font-family: 'Inter', sans-serif; font-size: 12px; }

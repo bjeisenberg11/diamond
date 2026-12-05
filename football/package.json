@@ -1,0 +1,7 @@
+{
+  "name": "diamond-football",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "data": "python3 tools/build_data.py" },
+  "devDependencies": { "esbuild": "0.24.2", "react": "18.3.1", "react-dom": "18.3.1" }
+}
