@@ -217,7 +217,7 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
   const textOut = () => {
     const head = compare ? `${p1.name} vs ${p2.name}` : `${p1.name} (${[p1.pos, teamName(p1.team)].filter(Boolean).join(', ')})`;
     const body = stats.map((s) => `${s[1]}: ${fmt(val(s, lineA), s[3])}${compare ? ` | ${fmt(val(s, lineB), s[3])}` : ''}`).join('\n');
-    return `${head}\n${G.label}, ${timeLabel(time)}\n\n${body}\n\nvia Diamond Football`;
+    return `${head}\n${G.label}, ${timeLabel(time)}\n\n${body}\n\nvia Gridiron`;
   };
   const flags = !compare && poolRows ? reads(group, lineA, poolRows) : [];
 
@@ -350,7 +350,7 @@ function TeamsPane({ meta, openDef }) {
         <Select label="Conference" value={cf} onChange={setCf} options={[{ v: 'NFL', l: 'All teams' }, { v: 'AFC', l: 'AFC' }, { v: 'NFC', l: 'NFC' }]} />
       </div>
       <div className="meta-line">
-        <button className="sharebtn" onClick={() => shareText(`${cf} teams, ${s[1]} (${year})\n\n${list.map((t, i) => `${i + 1}. ${teamFull(t.team, year)} ${fmt(t.v, s[3])} (${rec(t)})`).join('\n')}\n\nvia Diamond Football`, 'Teams', setNote)}>Text</button>
+        <button className="sharebtn" onClick={() => shareText(`${cf} teams, ${s[1]} (${year})\n\n${list.map((t, i) => `${i + 1}. ${teamFull(t.team, year)} ${fmt(t.v, s[3])} (${rec(t)})`).join('\n')}\n\nvia Gridiron`, 'Teams', setNote)}>Text</button>
         <button className="sharebtn" onClick={() => sharePdf(spec(), setNote)}>PDF</button>
         {note && <span className="sharenote">{note}</span>}
       </div>
@@ -472,7 +472,7 @@ function App() {
   return (
     <div className="dmd">
       <div className="dmd-inner">
-        <header className="mast"><h1>Diamond</h1><span className="sub">Football</span><a className="mastlink" href="../">Baseball</a></header>
+        <header className="mast"><h1>Gridiron</h1><span className="sub">NFL</span><a className="mastlink" href="../">Diamond</a></header>
         {err && <div className="err">Couldn't load the data ({err}). <button className="xl" onClick={load}>Try again</button></div>}
         {!index && !err && <Loader cap="Loading players" />}
         {index && tab === 'players' && <PlayerPane index={index} meta={meta} hof={hof} openDef={openDef} p1={p1} p2={p2} setP1={pickP1} setP2={setP2} />}

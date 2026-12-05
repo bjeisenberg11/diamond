@@ -1,4 +1,4 @@
-"""Football Hall of Fame model for Diamond Football.
+"""Football Hall of Fame model for Gridiron.
 
 Logistic regression on every drafted player since 1980 who has been retired long enough
 to be eligible, using First-team All-Pro selections, Pro Bowls, Pro Football Reference's

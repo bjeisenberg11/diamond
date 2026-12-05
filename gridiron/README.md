@@ -1,6 +1,6 @@
-# Diamond Football
+# Gridiron
 
-NFL version of Diamond, served at `bjeisenberg11.github.io/diamond/football/`.
+Football companion to Diamond (NFL), served at `bjeisenberg11.github.io/diamond/gridiron/`.
 
 - `index.html` is the built app (one self-contained page). Edit `src/`, then run `npm install` and `npm run build` here.
 - `data/` is built from nflverse open data by `tools/build_data.py` (Python 3, pandas, scikit-learn). Rerun it to refresh the stats.

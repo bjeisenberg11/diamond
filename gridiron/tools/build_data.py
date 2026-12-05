@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build the data files for Diamond Football from nflverse open data.
+"""Build the data files for Gridiron from nflverse open data.
 
-Run from the repo root:  python3 football/tools/build_data.py
-Downloads into football/tools/.cache/ (git-ignored) and writes football/data/.
+Run from the repo root:  python3 gridiron/tools/build_data.py
+Downloads into gridiron/tools/.cache/ (git-ignored) and writes gridiron/data/.
 Re-running refreshes everything; it is safe to run weekly during the season.
 """
 import os, sys, json, re, math, unicodedata, subprocess, datetime, hashlib, warnings

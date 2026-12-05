@@ -1,0 +1,136 @@
+
+      /* diamond football additions ------------------------------------- */
+      body { margin: 0; background: #0F1A2E; }
+      .mast { align-items: center; }
+      .mastlink { margin-left: auto; color: var(--dim); font-size: 13px; text-decoration: none; border: 1px solid var(--line);
+        border-radius: 999px; padding: 6px 12px; min-height: 32px; display: inline-flex; align-items: center; }
+      .mastlink::after { content: " \2192"; margin-left: 4px; }
+      .field.picked { display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; }
+      .field.picked .clr { color: var(--dim); font-size: 14px; font-family: 'Barlow Condensed', monospace; }
+      .field.b:not(.picked):focus { border-color: var(--cyan); }
+      .plate h2.nm { margin: 0; }
+      .vpct { display: inline-block; min-width: 26px; margin-left: 10px; font-family: 'Barlow Condensed', monospace; font-size: 11px;
+        color: var(--dim); text-align: right; vertical-align: 3px; }
+      .vpct[data-t="elite"] { color: var(--bulb); }
+      .hofv[data-v="halloffamer"] { color: var(--field); background: var(--bulb); border-color: var(--bulb); }
+      .hofv[data-v="tooearly"] { color: var(--chalk); background: rgba(243,246,251,.08); }
+      .note a.xl { text-decoration: none; }
+      .sharebtn[disabled] { opacity: .5; }
+      .ball { position: relative; width: 58px; height: 34px; border-radius: 50%; border: 2px solid var(--bulb);
+        transform: rotate(-25deg); animation: shim 1.4s infinite ease-in-out; }
+      .ball i { position: absolute; top: 50%; width: 2px; height: 10px; margin-top: -5px; background: var(--bulb); }
+      .ball i:nth-child(1) { left: 20px; } .ball i:nth-child(2) { left: 27px; } .ball i:nth-child(3) { left: 34px; }
+      .ball::before { content: ""; position: absolute; left: 16px; right: 16px; top: 50%; height: 2px; margin-top: -1px; background: var(--bulb); }
+      @media (prefers-reduced-motion: reduce) { .ball { animation: none; } }
+      .teamrow:focus-visible { outline: 2px solid var(--bulb); outline-offset: -2px; }
+      .range { margin-top: 6px; }
+      .sharebtn.noico::before { display: none; }
+      .catitem { flex-direction: column; gap: 3px; align-items: flex-start; padding: 11px 2px; }
+      .catitem b { min-width: 0; font-size: 13px; }
+      .catitem i { color: var(--dim); }
+      .chip { text-transform: none; letter-spacing: .02em; font-family: 'Barlow', sans-serif; font-size: 12px; }
+
+      /* ================================================================ */
+      /* Gridiron identity: night game, broadcast type, field-shaped bars  */
+      /* ================================================================ */
+      .dmd { --turf: #173A26; --paint: rgba(243,246,251,.55); --r: 8px; --r-sm: 6px;
+        font-family: 'Barlow', system-ui, sans-serif; font-size: 16px; }
+      body, html { background: #0F1A2E; }
+
+      /* wordmark with a hash-mark strip, like the inbounds lines */
+      .mast { position: relative; border-bottom: 0; padding: 18px 0 20px; gap: 12px; }
+      .mast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px;
+        background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 18px); border-bottom: 1px solid var(--line); }
+      .mast h1 { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 34px;
+        letter-spacing: .005em; text-transform: uppercase; line-height: 1; }
+      .mast .sub { font-family: 'Barlow', sans-serif; font-size: 14px; font-weight: 600; color: var(--bulb); letter-spacing: 0; }
+      .mastlink { font-family: 'Barlow', sans-serif; font-weight: 600; }
+
+      /* labels: sentence case, regular body face */
+      .slot, .drophead, .range, .hoflab, .pinhead, .trailhead, .read h4, .hofpts h5, .stk, .cat span, .cathead span {
+        font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0; color: var(--dim); }
+      .field { border-radius: var(--r); font-family: 'Barlow', sans-serif; font-size: 17px; }
+      .field:focus { border-color: var(--bulb); box-shadow: 0 0 0 3px rgba(255,122,47,.18); }
+      .field.b:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(111,195,255,.18); }
+
+      /* player names as broadcast captions */
+      .plate .nm { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 38px;
+        line-height: .98; letter-spacing: .005em; text-transform: uppercase; }
+      .plate .det { font-family: 'Barlow', sans-serif; font-size: 15px; color: var(--dim); text-transform: none; letter-spacing: 0; }
+      .vs { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 700; font-size: 16px; color: var(--dim); }
+      .shot { border-radius: var(--r); border-width: 2px; }
+      .shot.a { border-color: var(--bulb); } .shot.b { border-color: var(--cyan); }
+      .mono-init { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 26px; }
+      .colname { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 20px; text-transform: uppercase; }
+      .colname small { font-family: 'Barlow', sans-serif; font-style: normal; font-weight: 500; text-transform: none; font-size: 12px; }
+
+      /* scoreboard numerals */
+      .val, .cnum, .tval, .hoftv b, .stv, .pnum, .cpct, .barlab, .trank, .pinrank, .vpct, .hofpt b, .updtext b {
+        font-family: 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+      .val { font-size: 26px; font-weight: 600; }
+      .cnum { font-size: 26px; font-weight: 500; }
+      .cnum.win { font-weight: 700; }
+      .tval { font-size: 20px; font-weight: 600; }
+      .hoftv b { font-size: 26px; font-weight: 700; }
+      .vpct { font-size: 14px; font-weight: 600; }
+      .lbl, .cmid { font-family: 'Barlow', sans-serif; font-weight: 500; font-size: 15px; color: var(--dim); }
+
+      /* controls */
+      .rail { border-radius: var(--r); background: var(--dugout); }
+      .rail button { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 15px; border-radius: 6px; }
+      .rail button[data-on="1"] { background: var(--bulb); color: #10192B; box-shadow: none; }
+      .selbtn, .sharebtn { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 15px; border-radius: var(--r); }
+      .selopt { font-family: 'Barlow', sans-serif; }
+      .sortchip { font-family: 'Barlow', sans-serif; font-weight: 600; }
+      .sortchip[data-on="1"] { background: var(--bulb); color: #10192B; border-color: var(--bulb); }
+      .stamp { font-family: 'Barlow', sans-serif; font-size: 13px; text-transform: none; letter-spacing: 0; }
+      .chip { border-radius: var(--r-sm); }
+
+      /* percentile bars drawn as a football field: 0-100 yards, a line every 10, the 50 marked */
+      .ptrack, .track { height: 14px; border-radius: 3px; position: relative; overflow: hidden;
+        background:
+          linear-gradient(90deg, rgba(255,255,255,.07) 0 4%, transparent 4% 96%, rgba(255,255,255,.07) 96%),
+          var(--turf); }
+      .ptrack::after, .track::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--paint) calc(10% - 1px) 10%); opacity: .5; z-index: 2; }
+      .ptick { top: -1px; bottom: -1px; width: 2px; background: var(--chalk); opacity: .85; left: calc(50% - 1px); z-index: 2; }
+      .pfill, .fill { position: relative; z-index: 1; border-radius: 0 2px 2px 0; }
+      .pfill[data-t="elite"] { background: var(--bulb); }
+      .pfill[data-t="good"] { background: #C8783F; }
+      .pfill[data-t="mid"] { background: #6A7FA6; }
+      .pfill[data-t="low"] { background: #45577A; }
+      .fill.a { background: var(--bulb); } .fill.b { background: var(--cyan); }
+      .track.l { transform: scaleX(-1); } .track.l .fill { transform: none; }
+      .pnum { font-size: 15px; font-weight: 600; }
+      .tbar { border-radius: 3px; height: 10px; }
+      .tfill { background: #5A6E93; border-radius: 3px; }
+      .tfill[data-top="1"] { background: var(--bulb); }
+
+      /* hall of fame card */
+      .hof { border-radius: 10px; background: var(--dugout); }
+      .hof[data-tone="a"], .hof:not([data-tone="b"]) { border-left: 4px solid var(--bulb); }
+      .hof[data-tone="b"] { border-left: 4px solid var(--cyan); }
+      .hofv { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: .01em; }
+      .hofsum { font-size: 17px; line-height: 1.5; }
+      .hofwhy p { font-size: 16px; }
+      .hoft { border-radius: var(--r); }
+      .hofbar { height: 6px; }
+
+      /* tab bar: active tab gets a pylon-orange bar on top */
+      .tab { position: relative; }
+      .tab[data-on="1"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--bulb); }
+      .tablab { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 12px; }
+
+      /* learn + sheet */
+      .cathead { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 22px; text-transform: uppercase; }
+      .catitem b { font-family: 'Barlow', sans-serif; font-weight: 700; font-size: 15px; color: var(--chalk); }
+      .sheet h3 { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 30px; text-transform: uppercase; }
+      .sheet .abbr { font-family: 'Barlow', sans-serif; font-weight: 700; color: var(--bulb); letter-spacing: 0; }
+      .sheet dt { font-family: 'Barlow', sans-serif; font-weight: 700; font-size: 13px; color: var(--dim); letter-spacing: 0; }
+      .sheet dd.calc { font-family: 'Barlow', sans-serif; font-size: 14px; }
+      .close { font-family: 'Barlow', sans-serif; font-weight: 700; font-size: 16px; background: var(--bulb); color: #10192B; }
+      .note, .empty, .err { font-family: 'Barlow', sans-serif; }
+      .flag { font-size: 16px; }
+      .flag b { color: var(--bulb); }
+      .read { border-left: 4px solid var(--bulb); border-radius: 0; }
+      @media (prefers-reduced-motion: reduce) { .pfill, .fill { transition: none; } }

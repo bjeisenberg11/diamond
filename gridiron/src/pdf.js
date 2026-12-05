@@ -11,12 +11,12 @@ export function grabImage(id, src) {
 let BUILD = '';
 export const setBuild = (b) => { BUILD = b; };
 const pdfLib = (function(){
-  var K={field:"#0B1710",dugout:"#132318",line:"#22392A",loss:"#3E5849",muted:"#7E9587",chalk:"#EFF3ED",bulb:"#F2B441",cyan:"#57C4D8"};
+  var K={field:"#0F1A2E",dugout:"#17243D",line:"#2A3B5C",loss:"#4A5B7C",muted:"#8D9CB8",chalk:"#F3F6FB",bulb:"#FF7A2F",cyan:"#6FC3FF"};
   var W=1080,PAD=64;
   var F={
-    head:function(px){return "600 "+px+"px Oswald, 'Arial Narrow', 'Helvetica Neue', sans-serif";},
-    body:function(px,w){return (w||400)+" "+px+"px Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif";},
-    mono:function(px,w){return (w||400)+" "+px+"px 'Roboto Mono', ui-monospace, Menlo, monospace";}
+    head:function(px){return "italic 800 "+px+"px 'Barlow Condensed', 'Arial Narrow', sans-serif";},
+    body:function(px,w){return (w||400)+" "+px+"px Barlow, -apple-system, 'Helvetica Neue', Arial, sans-serif";},
+    mono:function(px,w){return (w||400)+" "+px+"px 'Barlow Condensed', 'Arial Narrow', sans-serif";}
   };
   function S(v){return String(v==null?"":v);}
   function spaced(ctx,text,x,y,sp,align){
@@ -44,7 +44,7 @@ const pdfLib = (function(){
     if(!measureOnly){ctx.fillStyle=K.field;ctx.fillRect(0,0,W,H);
       ctx.fillStyle=K.bulb;ctx.fillRect(0,0,W,10);}
     y=78;
-    if(!measureOnly){ctx.fillStyle=K.muted;ctx.font=F.mono(20,500);ctx.textBaseline="alphabetic";spaced(ctx,"DIAMOND FOOTBALL",PAD,y,7);}
+    if(!measureOnly){ctx.fillStyle=K.muted;ctx.font=F.mono(20,500);ctx.textBaseline="alphabetic";spaced(ctx,"GRIDIRON",PAD,y,7);}
     y+=26;
     // title
     var title=S(spec.title),parts=title.split(/\s+vs\s+/);
@@ -143,7 +143,7 @@ const pdfLib = (function(){
     y+=50;
     if(!measureOnly){ctx.fillStyle=K.line;ctx.fillRect(PAD,y-26,iw,1);ctx.fillStyle=K.loss;ctx.font=F.mono(17);
       var d=new Date(),ds=d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
-      spaced(ctx,"DIAMOND FOOTBALL · "+ds.toUpperCase(),PAD,y+6,3);
+      spaced(ctx,"GRIDIRON · "+ds.toUpperCase(),PAD,y+6,3);
       spaced(ctx,"BUILD "+BUILD,PAD+iw,y+6,3,"right");}
     y+=44;
     return Math.ceil(y);
@@ -180,7 +180,7 @@ const pdfLib = (function(){
   function build(spec){
     var r=render(spec),jpg=b64bytes(r.canvas.toDataURL("image/jpeg",0.92));
     var pw=(r.w*0.5).toFixed(2),ph=(r.h*0.5).toFixed(2);
-    var name=("Diamond Football - "+S(spec.title).replace(/\s+vs\s+/," vs ")).replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf";
+    var name=("Gridiron - "+S(spec.title).replace(/\s+vs\s+/," vs ")).replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf";
     return new File([pdf(jpg,pw,ph,r.canvas.width,r.canvas.height,spec.title)],name,{type:"application/pdf"});
   }
   function save(file){var u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},6e4);}
@@ -188,7 +188,7 @@ const pdfLib = (function(){
 })();
 let pending = null;
 export async function sharePdf(spec, note) {
-  const players = (spec.players || []).map((p, i) => ({ name: p.name, line: p.line, color: i === 1 ? '#57C4D8' : '#F2B441', img: imgCache.get(String(p.id)) || null }));
+  const players = (spec.players || []).map((p, i) => ({ name: p.name, line: p.line, color: i === 1 ? '#6FC3FF' : '#FF7A2F', img: imgCache.get(String(p.id)) || null }));
   spec = { ...spec, players };
   const key = JSON.stringify(spec, (k, v) => (k === 'img' ? (v ? v.__src : null) : v));
   let file;
