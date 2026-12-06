@@ -47,7 +47,9 @@ KEEP = ['games','completions','attempts','passing_yards','passing_tds','passing_
         'def_interception_yards','def_pass_defended','def_fumbles_forced','fumble_recovery_opp','def_tds','def_safeties',
         'fg_made','fg_att','fg_long','fg_made_50_59','fg_made_60_','fg_missed_50_59','fg_missed_60_','fg_made_40_49','fg_missed_40_49','pat_made','pat_att','gwfg_made',
         'pt_att','pt_yards','pt_net_yards','pt_inside_20','pt_touchback',
-        'punt_returns','punt_return_yards','kickoff_returns','kickoff_return_yards','special_teams_tds','fantasy_points_ppr']
+        'punt_returns','punt_return_yards','kickoff_returns','kickoff_return_yards','special_teams_tds','fantasy_points_ppr',
+        'qb_db','qb_aepa','qb_aw']  # last three: adjusted EPA from play-by-play (qbpbp.py)
+QBC = ['qb_db', 'qb_aepa', 'qb_aw']
 COLS = ['id','season','team','pos'] + KEEP
 
 def tidy(v):
@@ -57,12 +59,22 @@ def tidy(v):
         v = float(v); return int(v) if v.is_integer() else round(v, 4)
     return v
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qbpbp
+PBP = qbpbp.weekly(ROOT, get, SEASONS, CUR)
+PBP_SEASON = PBP.groupby(['id', 'season'])[QBC].sum().reset_index()
+def with_pbp(d, keys):
+    d = d.drop(columns=[c for c in QBC if c in d])
+    src = PBP_SEASON if keys == ['id', 'season'] else PBP
+    return d.merge(src[keys + QBC], on=keys, how='left')
+
 frames = []
 for y in SEASONS:
     d = csv(f'stats_player/stats_player_reg_{y}.csv', fresh=(y >= CUR - 1))
     if d is None: print('missing season', y); continue
     d = d[d.season_type == 'REG'] if 'season_type' in d else d
     d = d.rename(columns={'player_id': 'id', 'recent_team': 'team', 'position': 'pos'})
+    d = with_pbp(d.assign(season=y), ['id', 'season'])
     for c in KEEP:
         if c not in d: d[c] = np.nan
     frames.append(d)
@@ -90,6 +102,7 @@ wk = csv(f'stats_player/stats_player_week_{CUR}.csv', fresh=True)
 WEEK = 0
 if wk is not None:
     wk = wk[wk.season_type == 'REG'].rename(columns={'player_id': 'id', 'recent_team': 'team', 'position': 'pos'})
+    wk = with_pbp(wk.assign(season=CUR), ['id', 'season', 'week'])
     WEEK = int(wk.week.max()); lo = WEEK - 3
     w = wk[wk.week >= lo].copy(); w['games'] = 1
     for c in KEEP:
@@ -121,6 +134,7 @@ for y in SEASONS:
     wf = csv(f'stats_player/stats_player_week_{y}.csv', fresh=(y >= CUR - 1))
     if wf is None: continue
     wf = wf[wf.season_type == 'REG'].rename(columns={'player_id': 'id', 'recent_team': 'team'})
+    wf = with_pbp(wf.assign(season=y), ['id', 'season', 'week'])
     for c in GK:
         if c not in wf: wf[c] = np.nan
     wf = wf.sort_values(['id', 'week'])
@@ -168,7 +182,6 @@ pl = pl.set_index('gsis_id')
 first = allp.groupby('id').season.min(); last = allp.groupby('id').season.max()
 lastrow = allp.sort_values('season').groupby('id').last()
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hofmodel as H
 hof = H.player_table(CACHE, get, CUR)
 
@@ -210,7 +223,7 @@ for y in SEASONS:
     if pd.to_numeric(d.passing_cpoe, errors='coerce').notna().sum() < 40: gaps['cpoe'].append(int(y))
 print('data gaps', {k: (v[0], v[-1]) if v else None for k, v in gaps.items()})
 meta = {'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'season': CUR, 'week': WEEK, 'first': FIRST, 'gaps': gaps,
-        'hof': H.META}
+        'hof': H.META, 'qbs': qbpbp.fit(allp)}
 meta['v'] = hashlib.sha1(json.dumps(meta, sort_keys=True).encode()).hexdigest()[:8]
 json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), separators=(',', ':'))
 print('players', len(index), 'season', CUR, 'week', WEEK, 'hof cards', sum(1 for e in index if e.get('hof', {}).get('show')))

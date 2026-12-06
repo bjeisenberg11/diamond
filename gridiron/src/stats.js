@@ -26,6 +26,19 @@ export function aggregate(rows) {
   return t;
 }
 
+// QB Score: adjusted EPA per dropback and CPOE, weighted by how well each predicts next season's
+// adjusted EPA (fit in tools/qbpbp.py on every data build). 75 = average qualifying season, 8 points = 1 SD.
+let QBS = null;
+export function setQbs(q) { if (q) QBS = q; }
+const aepadb = (r) => (n(r.qb_aw) > 0 ? n(r.qb_aepa) / n(r.qb_aw) : null);
+const noCpoe = (r) => r.passing_cpoe == null || (r.season != null && GAPS.cpoe.has(+r.season));
+export function qbScore(r) {
+  const e = aepadb(r); if (e == null || !QBS) return null;
+  const m = noCpoe(r) ? QBS.epa : QBS.full;
+  const c = noCpoe(r) ? m.w[0] * e : m.w[0] * e + m.w[1] * n(r.passing_cpoe);
+  return QBS.scale[0] + QBS.scale[1] * (c - m.mean) / m.sd;
+}
+
 const rating = (r) => {
   const a = n(r.attempts); if (!a) return null;
   const c = (x) => Math.max(0, Math.min(2.375, x));
@@ -55,6 +68,8 @@ export const GROUPS = {
       ['pypg', 'Yds/G', (r) => div(n(r.passing_yards), n(r.games)), 'd1', 1],
     ],
     adv: [
+      ['qbs', 'QB Score', qbScore, 'd1', 1],
+      ['aepadb', 'Adj EPA/db', aepadb, 'd3s', 1],
       ['epadb', 'EPA/dropback', (r) => div(n(r.passing_epa), dropbacks(r)), 'd3s', 1],
       ['pepa', 'Pass EPA', (r) => n(r.passing_epa), 'd1s', 1],
       ['cpoe', 'CPOE', (r) => (r.passing_cpoe == null ? null : n(r.passing_cpoe) / 100), 'pcts', 1],
@@ -243,6 +258,15 @@ export function median(poolRows, s) {
 // "What stands out": pairs of related stats that disagree, explained by mechanism.
 const READS = {
   pass: [
+    (L, P) => {
+      const q = P('qbs'), r = P('rate'), a = P('aepadb'), e = P('epadb');
+      if (q == null || r == null) return null;
+      if (a != null && e != null && e - a >= 30) return [`Context is flattering his numbers.`, `Raw EPA per dropback ranks ${ord(e)}, but adjusted for opponents and garbage time it's ${ord(a)}. A soft schedule or late stats with the game decided are doing some of the work.`];
+      if (a != null && e != null && a - e >= 30) return [`Better than his raw numbers.`, `Adjusted for opponents and garbage time, his EPA per dropback ranks ${ord(a)} against ${ord(e)} raw. He's been producing against tough defenses or in close games.`];
+      if (q - r >= 35) return [`QB Score likes him more than passer rating does.`, `QB Score ranks ${ord(q)}, passer rating ${ord(r)}. Passer rating ignores sacks, scrambles and situation; his value is showing up in the parts it misses.`];
+      if (r - q >= 35) return [`Passer rating overstates him.`, `Passer rating ranks ${ord(r)} but QB Score only ${ord(q)}. Completions that don't move the chains, sacks, or production against weak defenses can lift rating without adding much value.`];
+      return null;
+    },
     (L, P) => {
       const c = P('cpoe'), e = P('epadb'), a = L('adot');
       if (c == null || e == null) return null;

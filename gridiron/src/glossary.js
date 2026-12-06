@@ -14,6 +14,8 @@ export const DEFS = {
   intpct: { n: 'Interception rate', w: 'Share of attempts intercepted.', y: 'Lower is better. Also noisy: tipped balls and drops matter.', c: 'INT / Attempts' },
   sk: { n: 'Sacks taken', w: 'Times sacked.', y: 'Partly the line, partly the quarterback holding the ball. See [[skpct]].', c: 'Count' },
   pypg: { n: 'Passing yards per game', w: 'Passing yards divided by games.', y: 'Evens out missed games when comparing volume.', c: 'Passing yards / Games' },
+  qbs: { n: 'QB Score', w: 'One number for quarterback play: adjusted EPA per dropback and completion % over expected, blended. 75 is an average starting season; each 8 points is a standard deviation (90+ is roughly the top 3%).', y: 'The blend most predictive of how a QB plays next season. The weights are refit from every season since 2006 on each data update: [[aepadb]] and [[cpoe]] each get whatever weight best predicts the next year. It works for any span: a season, a career, the last 4 weeks or matched games.', c: 'Fitted weight × [[aepadb]] + fitted weight × [[cpoe]], put on a 75-average scale. Before 2006 the source has no CPOE, so spans including those years use adjusted EPA alone' },
+  aepadb: { n: 'Adjusted EPA per dropback', abbr: 'Adj EPA/db', w: 'EPA per dropback after three corrections: the defenses he faced, garbage time, and era. 0 is league average.', y: 'Raw [[epadb]] gives credit for facing weak pass defenses and padding stats when the game is decided. This removes both, and measures against that year\u2019s league average so seasons from different eras compare fairly.', c: 'From play-by-play, on passes, sacks and scrambles: EPA − (defense\u2019s EPA allowed per dropback − league average) − league average. Plays with win probability under 10% or over 90% count one quarter' },
   epadb: { n: 'EPA per dropback', abbr: 'EPA/db', w: 'Average Expected Points Added on each pass attempt or sack.', y: 'The best single measure of passing efficiency: it credits first downs, field position and touchdowns, and charges sacks and turnovers by how much they hurt.', c: 'Passing EPA / (Attempts + Sacks). EPA from nflverse play-by-play' },
   pepa: { n: 'Passing EPA (total)', w: 'Total Expected Points Added on his dropbacks.', y: 'Combines efficiency and volume: roughly how many points his passing added over an average outcome.', c: 'Sum of EPA on dropbacks' },
   cpoe: { n: 'Completion % over expected', abbr: 'CPOE', w: 'How much more often he completes passes than expected given throw depth, coverage and situation.', y: 'Isolates accuracy from scheme. Paired with [[epadb]] it is the core of modern QB evaluation.', c: 'Actual completion % − modeled completion %, per attempt (nflverse)' },
@@ -121,7 +123,7 @@ export const DEFS = {
 };
 
 export const CATEGORIES = [
-  ['Passing', ['cmppct', 'ypa', 'anya', 'rate', 'tdpct', 'intpct', 'skpct', 'epadb', 'pepa', 'cpoe', 'adot', 'yacpct', 'pacr', 'p1d', 'p20', 'qbrepa']],
+  ['Passing', ['qbs', 'aepadb', 'cmppct', 'ypa', 'anya', 'rate', 'tdpct', 'intpct', 'skpct', 'epadb', 'pepa', 'cpoe', 'adot', 'yacpct', 'pacr', 'p1d', 'p20', 'qbrepa']],
   ['Rushing', ['ypc', 'epac', 'repa', 'r1dr', 'rexp', 'r20r', 'rtdr', 'scrim', 'totd', 'rfl']],
   ['Receiving', ['ypr', 'ypt', 'catch', 'epat', 'recepa', 'tshare', 'ashare', 'wopr', 'racr', 'radot', 'yacr', 'rec1dr', 'pprg']],
   ['Defense', ['tkl', 'solo', 'tfl', 'sacks', 'qbh', 'press', 'sackconv', 'pd', 'ballg', 'take', 'splash', 'ff']],

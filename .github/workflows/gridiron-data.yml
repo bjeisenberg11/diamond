@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "diamond-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gridiron/data
+          git add gridiron/data gridiron/tools/pbp
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           W=$(python3 -c "import json;m=json.load(open('gridiron/data/meta.json'));print(m['season'],'week',m['week'])")
           git commit -m "Refresh Gridiron data ($W)"

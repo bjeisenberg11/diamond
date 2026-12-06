@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as D from './data.js';
-import { setGaps, GROUPS, GROUP_ORDER, aggregate, defaultGroup, groupsWithData, fmt, pool, percentile, tier, reads } from './stats.js';
+import { setGaps, setQbs, GROUPS, GROUP_ORDER, aggregate, defaultGroup, groupsWithData, fmt, pool, percentile, tier, reads } from './stats.js';
 import { DEFS, CATEGORIES } from './glossary.js';
 import { TEAMS, TEAM_STATS, teamName, teamFull, conf, division } from './teams.js';
 import { HofCard } from './hof.jsx';
@@ -337,7 +337,7 @@ function PlayerPane({ index, meta, hof, openDef, p1, p2, setP1, setP2 }) {
           {matchedMode && gl && gl.loading && <Loader cap="Loading game logs" />}
           {matchedMode && gl && gl.err && <div className="err">Couldn't load game logs ({gl.err}).</div>}
           {matchedMode && gl && gl.a && <p className="note">Each player's {time === 'firstn' ? 'first' : 'most recent'} {N} regular-season games with a recorded stat ({p1.name}: {glSpan(gl.a)}; {p2.name}: {glSpan(gl.b)}). Rate stats are recomputed from those games; target share and similar shares are averaged per game.{[A, B].some(preStats) ? ' Game logs start in 1999, so for a player who debuted earlier, "first games" begin in 1999.' : ''}</p>}
-          {[lineA, lineB].some((l) => l && l.__gaps && l.__gaps.length) && <p className="note">The source data has no {((g) => (g.length < 2 ? g.join('') : `${g.slice(0, -1).join(', ')} or ${g[g.length - 1]}`))([...new Set([lineA, lineB].flatMap((l) => (l && l.__gaps) || []))])} for some seasons in this window ({meta && meta.gaps ? [meta.gaps.targets.length && `targets ${meta.gaps.targets[0]}\u2013${meta.gaps.targets[meta.gaps.targets.length - 1]}`, meta.gaps.air.length && `air yards before ${meta.gaps.air[meta.gaps.air.length - 1] + 1}`, meta.gaps.cpoe.length && `CPOE before ${meta.gaps.cpoe[meta.gaps.cpoe.length - 1] + 1}`].filter(Boolean).join('; ') : ''}), so stats built on them show a dash.</p>}
+          {[lineA, lineB].some((l) => l && l.__gaps && l.__gaps.length) && <p className="note">The source data has no {((g) => (g.length < 2 ? g.join('') : `${g.slice(0, -1).join(', ')} or ${g[g.length - 1]}`))([...new Set([lineA, lineB].flatMap((l) => (l && l.__gaps) || []))])} for some seasons in this window ({meta && meta.gaps ? [meta.gaps.targets.length && `targets ${meta.gaps.targets[0]}\u2013${meta.gaps.targets[meta.gaps.targets.length - 1]}`, meta.gaps.air.length && `air yards before ${meta.gaps.air[meta.gaps.air.length - 1] + 1}`, meta.gaps.cpoe.length && `CPOE before ${meta.gaps.cpoe[meta.gaps.cpoe.length - 1] + 1}`].filter(Boolean).join('; ') : ''}), so stats built on them show a dash.{group === 'pass' && [lineA, lineB].some((l) => l && l.__gaps && l.__gaps.includes('CPOE')) ? ' QB Score uses adjusted EPA alone there.' : ''}</p>}
           {time !== 'career' && !matchedMode && <p className="note">Percentiles compare players with at least {G.min(weeks)} {G.vlabel} in the same window{G === GROUPS.def ? ' at defensive positions' : ''}. Tap any stat for its definition.</p>}
         </>
       )}
@@ -483,7 +483,7 @@ function App() {
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const m = await D.loadMeta(); setGaps(m.gaps); setMeta(m);
+      const m = await D.loadMeta(); setGaps(m.gaps); setQbs(m.qbs); setMeta(m);
       const ix = await D.loadIndex(); setIndex(ix);
       if (init.a && ix.byId.get(init.a)) setP1((x) => x || ix.byId.get(init.a));
       if (init.b && ix.byId.get(init.b)) setP2((x) => x || ix.byId.get(init.b));
