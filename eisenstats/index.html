@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EisenStats</title>
+<meta name="description" content="Diamond for baseball and Gridiron for football, in one app.">
+<meta name="build" content="2026.12.05.7f767d">
+<meta name="theme-color" content="#0B1710">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EisenStats">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bar: #0B1710; --ink: #EFF3ED; --dim: #8FA394; --pill: #F2B441; --pill-ink: #0B1710; --edge: rgba(239,243,237,.10);
+  }
+  :root[data-sport="gridiron"] {
+    --bar: #0F1A2E; --ink: #F4F1E8; --dim: #8D9CB8; --pill: #FF7A2F; --pill-ink: #0F1A2E; --edge: rgba(244,241,232,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bar); color: var(--ink); overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; height: 100dvh;
+    transition: background-color .25s ease;
+  }
+  header {
+    flex: none; display: flex; align-items: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top) + 8px) 12px 8px 16px;
+    background: var(--bar); border-bottom: 1px solid var(--edge);
+    transition: background-color .25s ease;
+  }
+  .word { font-weight: 750; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; margin-right: auto; }
+  .word span { color: var(--pill); transition: color .25s ease; }
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; position: relative;
+    background: rgba(255,255,255,.07); border-radius: 999px; padding: 3px;
+  }
+  .seg::before {
+    content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+    background: var(--pill); border-radius: 999px; transition: transform .25s cubic-bezier(.3,.7,.3,1), background-color .25s ease;
+  }
+  :root[data-sport="gridiron"] .seg::before { transform: translateX(100%); }
+  .seg button {
+    position: relative; z-index: 1; border: 0; background: none; color: var(--dim);
+    font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; padding: 9px 13px; min-height: 36px;
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: color .2s ease;
+  }
+  .seg button[aria-selected="true"] { color: var(--pill-ink); }
+  .seg svg { width: 13px; height: 13px; flex: none; }
+  .info {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--edge); background: none;
+    color: var(--dim); font: 600 15px/1 Georgia, serif; font-style: italic; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:focus-visible { outline: 2px solid var(--pill); outline-offset: 2px; }
+  main { flex: 1; position: relative; min-height: 0; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bar); }
+  iframe[hidden] { display: none; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; z-index: 10; }
+  .scrim.open { display: block; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: var(--bar); border-top: 1px solid var(--edge);
+    border-radius: 18px 18px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    max-width: 640px; margin: 0 auto;
+  }
+  .sheet h2 { margin: 0 0 4px; font-size: 20px; }
+  .sheet p { margin: 0 0 16px; color: var(--dim); font-size: 14px; line-height: 1.45; }
+  .sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 18px; font-size: 14px; }
+  .sheet dt { color: var(--dim); }
+  .sheet dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .sheet .row { display: flex; gap: 10px; }
+  .sheet .act {
+    flex: 1; border: 0; border-radius: 12px; padding: 13px; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; cursor: pointer;
+    background: var(--pill); color: var(--pill-ink);
+  }
+  .sheet .act.ghost { background: rgba(255,255,255,.08); color: var(--ink); }
+  .sheet .msg { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: var(--dim); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="word">Eisen<span>Stats</span></div>
+  <div class="seg" role="tablist" aria-label="Sport">
+    <button role="tab" id="t-diamond" aria-selected="true" data-sport="diamond">
+      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5 12.5 7 7 12.5 1.5 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diamond</button>
+    <button role="tab" id="t-gridiron" aria-selected="false" data-sport="gridiron">
+      <svg viewBox="0 0 14 14" aria-hidden="true"><ellipse cx="7" cy="7" rx="6" ry="3.8" transform="rotate(-35 7 7)" fill="currentColor"/></svg>Gridiron</button>
+  </div>
+  <button class="info" aria-label="About and updates">i</button>
+</header>
+<main>
+  <iframe id="f-diamond" title="Diamond, baseball" allow="web-share; clipboard-write" data-src="../"></iframe>
+  <iframe id="f-gridiron" title="Gridiron, football" allow="web-share; clipboard-write" data-src="../gridiron/" hidden></iframe>
+</main>
+<div class="scrim" id="scrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <h2 id="sh-t">EisenStats</h2>
+    <p>Diamond for baseball and Gridiron for football. Each keeps its own place when you switch.</p>
+    <dl>
+      <dt>EisenStats</dt><dd id="v-shell"></dd>
+      <dt>Diamond</dt><dd id="v-diamond">Not opened yet</dd>
+      <dt>Gridiron</dt><dd id="v-gridiron">Not opened yet</dd>
+    </dl>
+    <div class="row">
+      <button class="act" id="upd">Check for update</button>
+      <button class="act ghost" id="close">Close</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var SPORTS = ["diamond", "gridiron"], COLORS = { diamond: "#0B1710", gridiron: "#0F1A2E" };
+  var root = document.documentElement, BUILD = document.querySelector('meta[name="build"]').content;
+  var frames = {}, loaded = {};
+  SPORTS.forEach(function (s) { frames[s] = document.getElementById("f-" + s); });
+  document.getElementById("v-shell").textContent = BUILD;
+
+  // The apps pad their bottom tab bars with the phone's safe-area inset, which reads as 0 inside a frame.
+  // Measure it here and hand it to each app, and hide the links that jump between the two apps.
+  var probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom);visibility:hidden";
+  document.body.appendChild(probe);
+  function fit(s) {
+    try {
+      var d = frames[s].contentDocument; if (!d || !d.head) return;
+      var sab = probe.offsetHeight + "px", st = d.getElementById("es-frame");
+      if (!st) { st = d.createElement("style"); st.id = "es-frame"; d.head.appendChild(st); }
+      st.textContent =
+        "body{padding-top:0!important;padding-bottom:calc(74px + " + sab + ")!important}" +
+        ".tabbar{padding-bottom:" + sab + "!important}" +
+        ".mastlink,a.xl[href='../']{display:none!important}";
+      var m = d.querySelector('meta[name="build"]');
+      if (m) document.getElementById("v-" + s).textContent = m.content;
+    } catch (e) {}
+  }
+  SPORTS.forEach(function (s) {
+    frames[s].addEventListener("load", function () { fit(s); });
+  });
+  addEventListener("resize", function () { SPORTS.forEach(function (s) { loaded[s] && fit(s); }); });
+
+  function pick(s, push) {
+    if (SPORTS.indexOf(s) < 0) s = "diamond";
+    root.setAttribute("data-sport", s);
+    document.querySelector('meta[name="theme-color"]').content = COLORS[s];
+    SPORTS.forEach(function (x) {
+      var on = x === s;
+      document.getElementById("t-" + x).setAttribute("aria-selected", on);
+      frames[x].hidden = !on;
+    });
+    if (!loaded[s]) { loaded[s] = true; var vq = new URLSearchParams(location.search).get("v"); frames[s].src = frames[s].getAttribute("data-src") + (vq ? "?v=" + encodeURIComponent(vq) : ""); }
+    try { localStorage.setItem("es.sport", s); } catch (e) {}
+    if (push && location.hash !== "#" + s) history.replaceState(null, "", "#" + s);
+  }
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () { pick(b.getAttribute("data-sport"), true); });
+  });
+  var start = location.hash.slice(1);
+  if (SPORTS.indexOf(start) < 0) { try { start = localStorage.getItem("es.sport"); } catch (e) {} }
+  pick(start || "diamond", false);
+  addEventListener("hashchange", function () { pick(location.hash.slice(1), false); });
+
+  // About sheet with versions and Check for update
+  var scrim = document.getElementById("scrim"), msg = document.getElementById("msg");
+  document.querySelector(".info").addEventListener("click", function () { msg.textContent = ""; scrim.classList.add("open"); });
+  document.getElementById("close").addEventListener("click", function () { scrim.classList.remove("open"); });
+  scrim.addEventListener("click", function (e) { if (e.target === scrim) scrim.classList.remove("open"); });
+  function liveBuild(url) {
+    return fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { var m = t.match(/<meta name="build" content="([^"]+)"/); return m ? m[1] : null; })
+      .catch(function () { return null; });
+  }
+  document.getElementById("upd").addEventListener("click", function () {
+    msg.textContent = "Checking…";
+    Promise.all([liveBuild("./"), liveBuild("../"), liveBuild("../gridiron/")]).then(function (b) {
+      if (!b[0] && !b[1] && !b[2]) { msg.textContent = "Couldn’t reach the server. Check your connection and try again."; return; }
+      var have = [BUILD, document.getElementById("v-diamond").textContent, document.getElementById("v-gridiron").textContent];
+      var names = ["EisenStats", "Diamond", "Gridiron"], newer = [];
+      b.forEach(function (v, i) { if (v && v !== have[i] && (i === 0 || loaded[SPORTS[i - 1]])) newer.push(names[i] + " " + v); });
+      if (!newer.length) { msg.textContent = "You’re up to date."; return; }
+      msg.textContent = "Updating to " + newer.join(", ") + "…";
+      setTimeout(function () { location.replace("./?v=" + (b[0] || Date.now()) + location.hash); }, 600);
+    });
+  });
+})();
+</script>
+</body>
+</html>

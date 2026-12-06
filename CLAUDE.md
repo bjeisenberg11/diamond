@@ -12,6 +12,9 @@ The owner works only from his phone. Anything you ask him to do himself must be 
 
 No Firebase and no accounts. Per-device caches live in `localStorage`.
 
+## EisenStats (`eisenstats/`)
+The combined app: a hand-written shell that loads Diamond (`../`) and Gridiron (`../gridiron/`) in iframes behind a sport switch. Its build stamp is only the `<meta name="build">` in `eisenstats/index.html` (the About sheet reads it); bump it when the shell changes. Changes to Diamond or Gridiron need nothing here.
+
 ## Gridiron (`gridiron/`)
 A separate NFL app in the same repo, served at `/gridiron/` (`/football/` is a redirect to it). It has its own look (night navy, pylon orange, Barlow type, field-shaped percentile bars); keep it distinct from Diamond. Its source **is** in the repo (`gridiron/src`, React 18 + esbuild); `gridiron/index.html` is built with `npm install && npm run build` in `gridiron/`, which also sets its build stamp. Data in `gridiron/data/` comes from `python3 gridiron/tools/build_data.py` (nflverse). Details in `gridiron/README.md`. The notes below about the missing source apply to Diamond's own `index.html` only.
 
