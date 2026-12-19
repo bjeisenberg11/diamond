@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EisenStats</title>
 <meta name="description" content="Diamond for baseball and Gridiron for football, in one app.">
-<meta name="build" content="2026.12.19.a01464">
+<meta name="build" content="2026.12.19.af99fc">
 <meta name="theme-color" content="#0B1710">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,8 @@
   html, body { margin: 0; height: 100%; background: var(--bar); color: var(--ink); overflow: hidden; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; height: 100dvh;
+    -webkit-font-smoothing: antialiased; display: flex; flex-direction: column;
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; /* full screen; 100dvh comes up short in iPhone home-screen apps */
     transition: background-color .25s ease;
   }
   header {
@@ -69,7 +70,7 @@
   .dock {
     flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     background: var(--bar); border-top: 1px solid var(--edge);
-    padding-bottom: env(safe-area-inset-bottom); transition: background-color .25s ease;
+    padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); transition: background-color .25s ease;
   }
   .dock:empty { display: none; }
   .dock button {
