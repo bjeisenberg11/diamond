@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EisenStats</title>
 <meta name="description" content="Diamond for baseball and Gridiron for football, in one app.">
-<meta name="build" content="2026.12.05.7f767d">
+<meta name="build" content="2026.12.19.a01464">
 <meta name="theme-color" content="#0B1710">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500&display=swap">
 <style>
   :root {
     --bar: #0B1710; --ink: #EFF3ED; --dim: #8FA394; --pill: #F2B441; --pill-ink: #0B1710; --edge: rgba(239,243,237,.10);
@@ -64,6 +65,22 @@
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bar); }
   iframe[hidden] { display: none; }
 
+  /* Docked tab bar: lives in the shell, not the scrolling app, and mirrors the active app's tabs */
+  .dock {
+    flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    background: var(--bar); border-top: 1px solid var(--edge);
+    padding-bottom: env(safe-area-inset-bottom); transition: background-color .25s ease;
+  }
+  .dock:empty { display: none; }
+  .dock button {
+    background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; padding: 8px 4px 6px; min-height: 54px; -webkit-tap-highlight-color: transparent;
+  }
+  .dock button:active { opacity: .6; }
+  .dock .tabico { position: relative; display: block; width: 23px; height: 23px; }
+  .dock .tabico svg { width: 100%; height: 100%; display: block; }
+  .dock .tabpip { position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border-radius: 50%; }
+
   .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; z-index: 10; }
   .scrim.open { display: block; }
   .sheet {
@@ -101,6 +118,7 @@
   <iframe id="f-diamond" title="Diamond, baseball" allow="web-share; clipboard-write" data-src="../"></iframe>
   <iframe id="f-gridiron" title="Gridiron, football" allow="web-share; clipboard-write" data-src="../gridiron/" hidden></iframe>
 </main>
+<nav class="dock" id="dock" role="tablist" aria-label="Sections"></nav>
 <div class="scrim" id="scrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
     <h2 id="sh-t">EisenStats</h2>
@@ -125,24 +143,59 @@
   SPORTS.forEach(function (s) { frames[s] = document.getElementById("f-" + s); });
   document.getElementById("v-shell").textContent = BUILD;
 
-  // The apps pad their bottom tab bars with the phone's safe-area inset, which reads as 0 inside a frame.
-  // Measure it here and hand it to each app, and hide the links that jump between the two apps.
-  var probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom);visibility:hidden";
-  document.body.appendChild(probe);
+  // Inside EisenStats each app's own tab bar is hidden (the shell docks its own copy below),
+  // and the links that jump between the two apps are hidden too.
   function fit(s) {
     try {
       var d = frames[s].contentDocument; if (!d || !d.head) return;
-      var sab = probe.offsetHeight + "px", st = d.getElementById("es-frame");
+      var st = d.getElementById("es-frame");
       if (!st) { st = d.createElement("style"); st.id = "es-frame"; d.head.appendChild(st); }
       st.textContent =
-        "body{padding-top:0!important;padding-bottom:calc(74px + " + sab + ")!important}" +
-        ".tabbar{padding-bottom:" + sab + "!important}" +
+        "body{padding-top:0!important;padding-bottom:28px!important}" +
+        ".tabbar{display:none!important}" +
         ".mastlink,a.xl[href='../']{display:none!important}";
+      watch(s, d);
       var m = d.querySelector('meta[name="build"]');
       if (m) document.getElementById("v-" + s).textContent = m.content;
     } catch (e) {}
   }
+  // Mirror the active app's (hidden) tab bar into the docked bar. Taps go to the app's own tab buttons,
+  // and a watcher keeps the dock in step when the app changes tab or shows its status dot.
+  var dock = document.getElementById("dock"), obs = {};
+  var PROPS = { ".tab": ["color"], ".tablab": ["font-family", "font-size", "font-weight", "letter-spacing", "text-transform"], ".tabpip": ["background-color", "box-shadow"] };
+  function mirror(s) {
+    if (root.getAttribute("data-sport") !== s) return;
+    var d; try { d = frames[s].contentDocument; } catch (e) { return; }
+    var tabs = d ? d.querySelectorAll(".tabbar .tab") : [];
+    var sig = s + Array.prototype.map.call(tabs, function (t) { return t.outerHTML; }).join("");
+    if (sig === dock.__sig) return;
+    dock.__sig = sig; dock.innerHTML = "";
+    Array.prototype.forEach.call(tabs, function (t) {
+      var b = document.createElement("button");
+      b.innerHTML = t.innerHTML; b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", t.getAttribute("aria-selected"));
+      b.setAttribute("aria-label", t.getAttribute("aria-label") || t.textContent);
+      var w = frames[s].contentWindow;
+      [[b, t, ".tab"]].concat(Array.prototype.map.call(t.querySelectorAll(".tablab,.tabpip"), function (x, i) {
+        return [b.querySelectorAll(".tablab,.tabpip")[i], x, x.classList.contains("tablab") ? ".tablab" : ".tabpip"];
+      })).forEach(function (r) {
+        var cs = w.getComputedStyle(r[1]);
+        PROPS[r[2]].forEach(function (k) { r[0].style.setProperty(k, cs.getPropertyValue(k)); });
+      });
+      b.addEventListener("click", function () { t.click(); });
+      dock.appendChild(b);
+    });
+  }
+  function watch(s, d) {
+    if (obs[s]) obs[s].disconnect();
+    var pend = 0;
+    obs[s] = new MutationObserver(function () {
+      if (pend) return; pend = requestAnimationFrame(function () { pend = 0; mirror(s); });
+    });
+    obs[s].observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-on", "aria-selected", "data-bad", "class"] });
+    mirror(s);
+  }
+
   SPORTS.forEach(function (s) {
     frames[s].addEventListener("load", function () { fit(s); });
   });
@@ -157,6 +210,7 @@
       document.getElementById("t-" + x).setAttribute("aria-selected", on);
       frames[x].hidden = !on;
     });
+    mirror(s);
     if (!loaded[s]) { loaded[s] = true; var vq = new URLSearchParams(location.search).get("v"); frames[s].src = frames[s].getAttribute("data-src") + (vq ? "?v=" + encodeURIComponent(vq) : ""); }
     try { localStorage.setItem("es.sport", s); } catch (e) {}
     if (push && location.hash !== "#" + s) history.replaceState(null, "", "#" + s);
