@@ -3,7 +3,7 @@
 _Rewrite this file at the end of every session. Keep it to what the next session needs: current state, anything half-done, known problems. Old detail belongs in git history, not here._
 
 **Last updated:** 2026-12-19
-**Live builds:** EisenStats 2026.12.19.af99fc · Diamond 2026.12.05.d924bd · Gridiron 2026.12.06.f68b4e
+**Live builds:** EisenStats 2026.12.19.125816 · Diamond 2026.12.05.d924bd · Gridiron 2026.12.06.f68b4e
 
 ## Current state
 - **Gridiron QB Score (new Dec 6):** first stat on the Passing › Advanced view, plus **Adj EPA/db**. Adj EPA/db is EPA per dropback (passes, sacks, scrambles) adjusted for the defense faced, with garbage time (win prob <10% or >90%) counted at 25%, measured against that season's league average (0 = average). QB Score blends it with CPOE using weights refit on every data build to best predict next season's Adj EPA/db (2006 on), scaled so 75 = average qualifying season and 8 points = 1 SD. Spans that include pre-2006 seasons use the EPA-only fit. Built in `gridiron/tools/qbpbp.py`; per-QB-week columns `qb_db`, `qb_aepa`, `qb_aw` ride along in every data file, so it works for seasons, career, last 4 weeks and matched games. Fit and scale are in `meta.json` (`qbs`). First fit: CPOE+EPA r=0.46 vs 0.43 for EPA alone. A new "What stands out" read flags when the adjustment or QB Score disagrees with raw EPA or passer rating. The owner chose this after discussing PFF grades vs PFN's QB Impact.
@@ -19,6 +19,7 @@ _Rewrite this file at the end of every session. Keep it to what the next session
 - Nothing half-done.
 
 ## Known issues / watch-outs
+- EisenStats on iPhone: some home-screen installs are letterboxed by iOS (WebKit bug 313800, open): the page stops about one status-bar height (~62pt) short of the screen bottom and that strip can't be drawn in. Nothing in CSS fixes it (fixed positioning, dvh and fill-available all fail). The shell detects it (`html.short`, standalone and innerHeight well short of the screen) and drops the dock's bottom padding; the strip is painted the bar color. Owner saw the gap on 2026-12-19.
 - Diamond's React source still isn't in the repo; see CLAUDE.md.
 - Gridiron Hall of Fame card doesn't cover undrafted players (e.g. Justin Tucker): the honors data comes from draft records.
 - Gridiron career stats start in 1999; players who began earlier show a note.

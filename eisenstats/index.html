@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EisenStats</title>
 <meta name="description" content="Diamond for baseball and Gridiron for football, in one app.">
-<meta name="build" content="2026.12.19.af99fc">
+<meta name="build" content="2026.12.19.125816">
 <meta name="theme-color" content="#0B1710">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -73,6 +73,9 @@
     padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); transition: background-color .25s ease;
   }
   .dock:empty { display: none; }
+  /* iOS letterboxes some home-screen installs (WebKit bug 313800): the page stops short of the screen bottom and the
+     home bar sits in a strip the page can't draw in. Then the dock needs no padding of its own. */
+  :root.short .dock { padding-bottom: 2px; }
   .dock button {
     background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center;
     gap: 4px; padding: 8px 4px 6px; min-height: 54px; -webkit-tap-highlight-color: transparent;
@@ -141,6 +144,12 @@
   var SPORTS = ["diamond", "gridiron"], COLORS = { diamond: "#0B1710", gridiron: "#0F1A2E" };
   var root = document.documentElement, BUILD = document.querySelector('meta[name="build"]').content;
   var frames = {}, loaded = {};
+  function shortCheck() {
+    var tall = Math.max(screen.width, screen.height), wide = Math.min(screen.width, screen.height);
+    var full = innerHeight > innerWidth ? tall : wide;
+    root.classList.toggle("short", !!navigator.standalone && full - innerHeight > 20);
+  }
+  shortCheck(); addEventListener("resize", shortCheck);
   SPORTS.forEach(function (s) { frames[s] = document.getElementById("f-" + s); });
   document.getElementById("v-shell").textContent = BUILD;
 
